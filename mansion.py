@@ -1,19 +1,17 @@
-#МОДУЛЬ ОСОБНЯКА
 import random
-#Устанавливаем seed
+
 SEED_VALUE = 42
 random.seed(SEED_VALUE)
-#1. Словарь описаний комнат
+#Словари и множества
 ROOM_DESCRIPTIONS = {
-    "hall": "Холл: пыльный вестибюль с портретом хозяина.",
+    "hall": "Холл: пыльный вестибюль.",
     "library": "Библиотека: стеллажи до потолка.",
-    "study": "Кабинет: массивный стол и сейф. Может в сейфе есть ключ?",
+    "study": "Кабинет: массивный стол.",
     "bedroom": "Спальня: смятая кровать.",
     "basement": "Подвал: сырость и паутина.",
     "attic": "Чердак: старые сундуки.",
     "exit": "Выход: тяжёлая дубовая дверь."
 }
-#2. Словарь правил перемещения(направление -> комната)
 ROOM_MOVES = {
     "hall": {"north": "library", "east": "study"},
     "library": {"south": "hall"},
@@ -23,69 +21,55 @@ ROOM_MOVES = {
     "attic": {"south": "bedroom"},
     "exit": {"in": "study"}
 }
-
-#3. Множество посещённых комнат(для проверки, осматривали ли мы уже комнату)
+#Маппинг: в какой комнате какая улика спрятана
+ROOM_CLUES = {
+    "library": "старый дневник",
+    "study": "странная записка",
+    "bedroom": "пуговица",
+    "basement": "сломанные часы",
+    "attic": "старый сундук"
+}
+#Мастер-список ВСЕХ возможных улик в игре
+ALL_CLUES = list(ROOM_CLUES.values())
+#Переменные состояния
 visited_rooms = set()
-#4. Список для хранения собранных улик
-clues = []
-#5. Флаг наличия ключа
-has_key = False
-def add_clue(clues_list, c):
-#Функция add_clue(clues, c) — добавляет улику в список. Возвращает обновленный список.
-    #Добавляем улику(строку) в список
-    clues_list.append(c)
-    #Возвращаем список
-    return clues_list
-
-
-def count_clues(clues_list):
-    #Функция count_clues(clues) — возвращает количество улик.
-    #Возвращаем длину списка
-    return len(clues_list)
-
-
+clues = []#Список собранных улик
+inventory = []#Инвентарь игрока(например, ["ключ"])
+current_room = "hall"
+game_running = True
+#Базовые функции
 def describe(room):
-    #Функция describe(room) — возвращает описание комнаты из словаря.
-    #Метод .get() безопасно достает значение. Если ключа нет, вернет строку по умолчанию.
     return ROOM_DESCRIPTIONS.get(room, "Неизвестная комната.")
 
-
-def move(current_room, direction):
-    #Функция move(room, direction) — возвращает новую комнату.
-    #Проверяем, есть ли текущая комната в словаре переходов
-    if current_room in ROOM_MOVES:
-        #Если есть, ищем направление в ее внутреннем словаре
-        #Если направления нет, возвращаем текущую комнату
-        return ROOM_MOVES[current_room].get(direction, current_room)
-
-    #Если комнаты вообще нет в словаре(защита от ошибок)
-    return current_room
-
-
-def random_clue():
-    #Функция random_clue() — возвращает случайную улику.Теперь используем random.choice.
-    #Список возможных улик
-    possible_clues = ["старое письмо", "обрывок карты", "засохшая роза", "сломанные часы", "пятно на ковре"]
-    #random.choice выбирает случайный элемент из списка
-    return random.choice(possible_clues)
-
+def move(room, direction):
+    if room in ROOM_MOVES:
+        return ROOM_MOVES[room].get(direction, room)
+    return room
 
 def random_event():
-    #Функция random_event() — возвращает строку случайного события.
-    #Список событий
     events = ["Скрип половиц раздался за спиной...", "Где-то хлопнула дверь!", "Вы заметили найденное письмо на полу."]
-    #Возвращаем случайное
     return random.choice(events)
 
+def add_clue(clues_list, c):
+    clues_list.append(c)
+    return clues_list
 
-#НОВЫЕ ФУНКЦИИ-ГЕНЕРАТОРЫ
-def get_long_clues(clues_list):
-    #Фильтруем улики длиннее 5 символов.
-    #Генераторное выражение: берем c из списка, если длина строки > 5
-    return (c for c in clues_list if len(c) > 5)
+def count_clues(clues_list):
+    return len(clues_list)
 
+#Генераторы
+def generate_collected_clues():
+    #Генератор: проходит по списку собранных улик.
+    return (c for c in clues)
 
-def format_clues(clues_list):
-    #форматируем улики, добавляя префикс.
-    #Возвращаем отформатированные строки
-    return (f"Улика: {c}" for c in clues_list)
+def generate_unfound_clues():
+    #Генератор с условием: возвращает улики, которых НЕТ в списке собранных.
+    return (c for c in ALL_CLUES if c not in clues)
+
+def generate_suspicious_rooms():
+    #Генератор с полным условием: комнаты, где есть улика, но она еще не собрана.
+    return (room for room, clue in ROOM_CLUES.items() if clue not in clues)
+
+def generate_clue_descriptions():
+    #Генератор строк-описаний с f-strings.
+    return (f"Улика: {c}" for c in clues)

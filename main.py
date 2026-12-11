@@ -1,136 +1,110 @@
-#ГЛАВНЫЙ МОДУЛЬ ИГРЫ
 import random
 import mansion
-from mansion import has_key
-#Инициализация начального состояния
-#Списки и множества в mansion.py уже созданы при импорте
-current_room = "hall"
-game_running = True
+import storage
+
 def show_help():
-    #Функция show_help() — выводит список команд
     print("-" * 45)
     print("Доступные команды:")
-    print("  help              - показать это сообщение")
-    print("  look              - осмотреть комнату")
-    print("  go <направление>  - перейти (north/south/east/west)")
-    print("  door              - войти в дверь (в кабинете)")
-    print("  take key          - взять ключ (в кабинете)")
-    print("  clues             - показать количество улик")
-    print("  long clues        - показать улики длиннее 5 символов (генератор)")
-    print("  format clues      - показать красиво отформатированные улики (генератор)")
-    print("  exit              - попытаться выйти из особняка")
+    print("  help          - показать это сообщение")
+    print("  look          - осмотреть комнату")
+    print("  go <напр>     - перейти (north/south/east/west)")
+    print("  door          - войти в дверь (в кабинете)")
+    print("  take key      - взять ключ (в кабинете)")
+    print("  clues         - показать собранные улики (генератор)")
+    print("  unfound       - показать НЕ найденные улики (генератор)")
+    print("  suspicious    - показать подозрительные комнаты (генератор)")
+    print("  descriptions  - красивые описания улик (f-strings)")
+    print("  save / load   - сохранить / загрузить игру")
+    print("  exit          - выйти")
     print("-" * 45)
 
 
 def handle_look():
-    #Функция осмотра
-    #Получаем описание из mansion
-    print(mansion.describe(current_room))
-    #Если комнату еще не осматривали (её нет в множестве visited_rooms)
-    if current_room not in mansion.visited_rooms:
-        #Добавляем комнату в множество
-        mansion.visited_rooms.add(current_room)
-        #Шанс найти улику
-        if random.randint(1, 10) == 1:
-            #Получаем случайную улику
-            c = mansion.random_clue()
-            #Добавляем её через обязательную функцию add_clue
-            mansion.add_clue(mansion.clues, c)
-            print(f"Вы нашли улику: {c}! (+1 улика)")
+    print(mansion.describe(mansion.current_room))
+    #Проверяем, есть ли в комнате улика и не собрана ли она
+    if mansion.current_room in mansion.ROOM_CLUES:
+        clue = mansion.ROOM_CLUES[mansion.current_room]
+        if clue not in mansion.clues:
+            mansion.add_clue(mansion.clues, clue)
+            print(f"Вы нашли улику: {clue}! (+1 улика)")
         else:
-            print("Вы ничего нового не обнаружили")
+            print("Здесь больше нет ничего интересного.")
     else:
-        print("Вы уже осматривали эту комнату")
+        print("Вы ничего не нашли.")
+
+    mansion.visited_rooms.add(mansion.current_room)
 
 
 def handle_move(direction):
-    #Функция перемещения
-    global current_room
-    global has_key  #Нужен глобальный доступ, если мы меняем ключ, но здесь мы его не меняем
-    #Получаем новую комнату через функцию move
-    new_room = mansion.move(current_room, direction)
-    #Если комната не изменилась
-    if new_room == current_room:
-        print("Туда идти нельзя")
+    new_room = mansion.move(mansion.current_room, direction)
+    if new_room == mansion.current_room:
+        print("Туда идти нельзя.")
         return
-    #Обновляем текущую комнату
-    current_room = new_room
-    print(f"Вы перешли в: {current_room}")
-    #Случайное событие
-    event = mansion.random_event()
-    print(f"Событие: {event}")
-    #Если событие - письмо, добавляем улику
-    if "письмо" in event:
-        mansion.add_clue(mansion.clues, "найденное письмо")
-        print("Вы подобрали письмо! (+1 улика)")
+
+    mansion.current_room = new_room
+    print(f"Вы перешли в: {mansion.current_room}.")
+    print(f"Событие: {mansion.random_event()}")
 
 
-def handle_take_key(has_key):
-    #Взятие ключа
-    if current_room == "study":
-        if not has_key:
-            print("Вы взяли ключ из ящика стола!")
-            return True
+def handle_take_key():
+    if mansion.current_room == "study":
+        if "ключ" not in mansion.inventory:
+            mansion.inventory.append("ключ")
+            print("Вы взяли ключ!")
         else:
-            print("Ключ уже у вас")
-            return True
+            print("Ключ уже у вас.")
     else:
-        print("Здесь нет ключа")
-        return False
-
-
+        print("Здесь нет ключа.")
 
 
 def handle_exit():
-    #Проверка выхода
-    global game_running
-    if current_room == "exit" and has_key:
-        print("\nВы вставили ключ в замок, дверь со скрипом открылась...")
-        print("Вы выбрались из особняка! Победа!")
-        game_running = False
-    elif current_room == "exit" and not has_key:
-        print("Дверь заперта! Нужен ключ.")
+    if mansion.current_room == "exit" and "ключ" in mansion.inventory:
+        print("\nВы выбрались из особняка! Победа!")
+        mansion.game_running = False
     else:
-        print("Здесь нет выхода. Выход за дверью в кабинете")
+        print("Здесь нет выхода, или он заперт.")
 
 
-#ЗАПУСК ИГРЫ
+#запуск
 print("Добро пожаловать в Таинственный особняк!")
-print("Введите 'help' для списка команд")
-while game_running:
-    print(f"\n[Комната: {current_room}]")
+print("Введите 'help' для списка команд.")
+while mansion.game_running:
+    print(f"\n[Комната: {mansion.current_room}]")
     user_input = input("> ").strip().lower()
-    if user_input == "":
-        continue
-    elif user_input == "help":
+    if user_input == "help":
         show_help()
     elif user_input == "look":
         handle_look()
     elif user_input.startswith("go "):
-        direction = user_input[3:].strip()
-        handle_move(direction)
+        handle_move(user_input[3:].strip())
     elif user_input == "door":
-        if current_room == "study":
+        if mansion.current_room == "study":
             handle_move("door")
         else:
-            print("Здесь нет двери")
+            print("Здесь нет двери.")
     elif user_input == "take key":
-        has_key = handle_take_key(has_key)
-
-        #ИСПОЛЬЗОВАНИЕ ГЕНЕРАТОРОВ
+        handle_take_key()
+    #Команды для генераторов и файлов
     elif user_input == "clues":
-        #Выводим количество через функцию count_clues
-        print(f"Всего улик: {mansion.count_clues(mansion.clues)}")
-        print(f"Содержимое: {mansion.clues}")
-    elif user_input == "long clues":
-        #Используем генератор get_long_clues и превращаем его в список для вывода
-        long_clues = list(mansion.get_long_clues(mansion.clues))
-        print(f"Улики длиннее 5 символов: {long_clues}")
-    elif user_input == "format clues":
-        #Используем генератор format_clues
-        formatted = list(mansion.format_clues(mansion.clues))
-        print(f"Отформатированные улики: {formatted}")
+        print("Собранные улики:", list(mansion.generate_collected_clues()))
+    elif user_input == "unfound":
+        print("Ещё не найденные улики:", list(mansion.generate_unfound_clues()))
+    elif user_input == "suspicious":
+        print("Подозрительные комнаты:", list(mansion.generate_suspicious_rooms()))
+    elif user_input == "descriptions":
+        print("\n".join(mansion.generate_clue_descriptions()))
+    elif user_input == "save":
+        storage.save_game()
+        print("Игра сохранена в mansion_save.json")
+    elif user_input == "load":
+        try:
+            storage.load_game()
+            print("Игра успешно загружена!")
+        except FileNotFoundError:
+            print("Ошибка: Файл сохранения не найден.")
+        except Exception as e:
+            print(f"Ошибка загрузки: {e}")
     elif user_input == "exit":
         handle_exit()
     else:
-        print("Неизвестная команда. Введите 'help'")
+        print("Неизвестная команда.")
