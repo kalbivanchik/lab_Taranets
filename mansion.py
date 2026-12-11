@@ -73,3 +73,11 @@ def generate_suspicious_rooms():
 def generate_clue_descriptions():
     #Генератор строк-описаний с f-strings.
     return (f"Улика: {c}" for c in clues)
+
+def get_long_clues(clues_list):
+    """Генератор: возвращает улики длиннее 5 символов."""
+    return (c for c in clues_list if len(c) > 5)
+
+def format_clues(clues_list):
+    """Генератор: форматирует улики с префиксом."""
+    return (f"Улика: {c}" for c in clues_list)

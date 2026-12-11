@@ -1,0 +1,10 @@
+{
+    "current_room": "study",
+    "clues": [
+        "странная записка"
+    ],
+    "inventory": [],
+    "visited_rooms": [
+        "study"
+    ]
+}
